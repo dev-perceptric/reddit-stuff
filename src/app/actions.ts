@@ -74,6 +74,7 @@ export async function readPage(_: Done, f: FormData): Promise<Done> {
 export async function saveProfile(_: Done, f: FormData): Promise<Done> {
   return act(() => {
     saveProduct({ url: getProduct()?.url ?? "", name: str(f, "name"), summary: str(f, "summary"), audience: str(f, "audience"), problems: lines(f, "problems"), competitors: lines(f, "competitors"), keywords: lines(f, "keywords"), relation: str(f, "relation"), notes: str(f, "notes") });
+    setMeta("voice", str(f, "voice").replace(/\r/g, "").slice(0, 12_000));
     return "Saved.";
   });
 }

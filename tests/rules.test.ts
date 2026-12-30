@@ -43,6 +43,8 @@ test("replies: links and hidden ownership are stopped", () => {
   assert.equal(checkReply("Tidyflow is great for this, been using it for years.", p).stop.length, 1);
   assert.deepEqual(checkReply("I built Tidyflow for exactly this, so I'm biased.", p).stop, []);
   assert.deepEqual(checkReply("Full disclosure, Tidyflow is mine.", p).stop, []);
+  for (const own of ["i build tidyflow so grain of salt", "Tidyflow is mine, does this", "I\u2019ve been building Tidyflow for a year", "i'm the dev of Tidyflow"]) assert.deepEqual(checkReply(own, p).stop, [], own);
+  for (const hidden of ["a friend of mine uses Tidyflow", "Tidyflow works, I tried a few"]) assert.equal(checkReply(hidden, p).stop.length, 1, hidden);
   for (const l of ["see https://x.io/a", "go to tidyflow.com", "www.foo.bar"]) assert.match(checkReply(l, p).stop[0], /link/, l);
   assert.deepEqual(checkReply("I made cal.com, so I'm biased. It does this.", { name: "Cal.com" }).stop, []);
   assert.equal(checkReply("", p).stop.length, 1);

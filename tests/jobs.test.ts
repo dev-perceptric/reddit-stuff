@@ -184,6 +184,20 @@ test("one reply per thread, and the pace is kept", async () => {
   assert.throws(() => m.store.posted("ccccc3", "x", `${T("aaaaa1")}kkkkk1/`), /isn't a comment/);
 });
 
+test("drafts learn from the person's own words, not from untouched drafts", async () => {
+  m.set.setMeta("voice", "first one\n---\nsecond one");
+  claude = () => ({ text: JSON.stringify({ action: "reply", reason: "", body: "Use a sheet." }) });
+  for (const [id, said] of [["aaaaa1", "Use a sheet."], ["bbbbb2", "honestly just a sheet"]]) {
+    m.store.savePage({ ...page, url: T(id) });
+    await m.store.draft(id);
+    m.store.posted(id, said, "");
+  }
+  assert.deepEqual(m.store.voice(), ["first one", "second one", "honestly just a sheet"]);
+  m.store.savePage({ ...page, url: T("ccccc3") });
+  await m.store.draft("ccccc3");
+  assert.deepEqual(JSON.parse(((asked.at(-1)!.messages as Json[])[0] as { content: string }).content).voice, ["first one", "second one", "honestly just a sheet"]);
+});
+
 test("a locked thread closes, and opens again if it's unlocked", () => {
   assert.equal(m.store.savePage({ ...page, closed: "The thread is locked." }).thread.state, "closed");
   assert.match(m.store.check("aaaaa1", "Hi").stop[0], /locked/);

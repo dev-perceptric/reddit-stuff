@@ -9,7 +9,7 @@ A personal helper for answering Reddit threads where your product honestly fits.
 | 1. Find places | Claude reads your product page and suggests communities and Google searches. You say yes or no. | `src/lib/ai.ts`, Setup |
 | 2. Search daily | Each approved search goes to Google through DataForSEO, once a day. Reddit threads in the results are saved. | `src/lib/dataforseo.ts`, `src/lib/jobs.ts` |
 | 3. Score | Claude scores each new thread from 0 to 100, first from Google's preview, then again from the whole page when you open it. | `score` in `src/lib/jobs.ts` |
-| 4. Draft | Claude writes a reply from the whole thread, or says it's better not to reply. | `draft` in `src/lib/store.ts`, the extension |
+| 4. Draft | Claude writes a reply from the whole thread, or says it's better not to reply. It copies how you talk from comments you paste in Setup and drafts you changed before posting. | `draft` in `src/lib/store.ts`, the extension |
 | 5. Post | The extension fills in the comment box. You press Comment. It notes the reply and its link. | `extension/reddit.js` |
 | 6. Follow up | Replies, removals and the signups you type in. | Replies |
 

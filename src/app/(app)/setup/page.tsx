@@ -3,6 +3,7 @@ import { ActionButton, ActionForm } from "@/components/client";
 import { areaClass, Badge, Card, Field, inputClass, Page } from "@/components/ui";
 import { addSearchAction, addSubAction, approveAllAction, readPage, saveProfile, setSearchAction, setSubAction, suggestAction } from "../../actions";
 import { PRICE } from "@/lib/dataforseo";
+import { getMeta } from "@/lib/settings";
 import { getProduct, MAX_SEARCHES, searches, subs, type State } from "@/lib/store";
 
 const ORDER: Record<State, number> = { suggested: 0, approved: 1, rejected: 2 };
@@ -19,6 +20,7 @@ const StateMark = ({ state }: { state: State }) => <Badge tone={state === "appro
 
 export default function Setup() {
   const p = getProduct();
+  const voice = getMeta("voice");
   const S = subs().sort((a, b) => ORDER[a.state] - ORDER[b.state]);
   const Q = searches().sort((a, b) => ORDER[a.state] - ORDER[b.state]);
   const on = Q.filter((q) => q.state === "approved").length;
@@ -52,7 +54,7 @@ export default function Setup() {
           {p ? (
             <Card title="Profile">
               <div className="p-4">
-                <ActionForm key={JSON.stringify(p)} action={saveProfile} button="Save" variant="ghost">
+                <ActionForm key={JSON.stringify([p, voice])} action={saveProfile} button="Save" variant="ghost">
                   <Field label="Name"><input name="name" required defaultValue={p.name} className={inputClass} /></Field>
                   <Field label="What it is to you (every reply that names it says so)"><input name="relation" required defaultValue={p.relation} placeholder="I built it" className={inputClass} /></Field>
                   <Field label="What it does"><textarea name="summary" required rows={3} defaultValue={p.summary} className={areaClass} /></Field>
@@ -61,6 +63,7 @@ export default function Setup() {
                   <Field label="Competitors, one per line"><textarea name="competitors" rows={3} defaultValue={p.competitors.join("\n")} className={areaClass} /></Field>
                   <Field label="Topic words, one per line"><textarea name="keywords" rows={4} defaultValue={p.keywords.join("\n")} className={areaClass} /></Field>
                   <Field label="How replies should sound"><textarea name="notes" rows={3} defaultValue={p.notes} placeholder="Short. No exclamation marks." className={areaClass} /></Field>
+                  <Field label="Comments you've written yourself, so drafts sound like you. Put --- on a line between them"><textarea name="voice" rows={6} maxLength={12000} defaultValue={voice} className={areaClass} /></Field>
                 </ActionForm>
               </div>
             </Card>

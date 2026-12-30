@@ -17,7 +17,7 @@ export function pace(sent: Sent[], sub: string, now: number): { ok: true; left: 
 }
 
 const LINK = /\bhttps?:\/\/\S+|\bwww\.\S+|\b[a-z0-9][a-z0-9-]*\.(?:com|io|ai|app|dev|co|net|org|so|xyz|me|shop|store|gg)\b(?:\/\S*)?/gi;
-const OWNS = /\b(?:i|we)(?:'m| am|'re| are)?(?: \w+){0,3} (?:made|make|built|build|created|run|own|founded|work (?:on|at|for)|working on|develop(?:ed)?|sell)\b|\bmy (?:own )?(?:\w+ )?(?:app|tool|product|company|startup|shop|store|project|site|business|team)\b|\bfounder\b|\bco-?founder\b|\bdisclosure\b|\bdisclaimer\b|\bbiased\b|\baffiliated\b/i;
+const OWNS = /\b(?:i|we)(?:'m| am|'re| are|'ve)?(?: \w+){0,3} (?:made|make|making|built|build|building|created|run|running|own|founded|work (?:on|at|for)|working on|develop(?:ed|ing)?|sell)\b|\bmy (?:own )?(?:\w+ )?(?:app|tool|product|company|startup|shop|store|project|site|business|team)\b|\b(?:i'm|i am) (?:the|one of the) (?:dev|developer|maker|creator|owner|guy behind|person behind)\b|\b(?:it's|its|is|that's|which is) (?:mine|ours)\b|\bfounder\b|\bco-?founder\b|\bdisclosure\b|\bdisclaimer\b|\bbiased\b|\baffiliated\b/i;
 
 export function mentions(body: string, name: string): number {
   const n = name.trim();
@@ -36,7 +36,7 @@ export function checkReply(body: string, product: { name: string }): { stop: str
   const links = (text.match(LINK) ?? []).filter((l) => l.toLowerCase() !== product.name.trim().toLowerCase());
   if (links.length) stop.push(`Take out the link (${links[0]}). Links get replies removed.`);
   const named = mentions(text, product.name);
-  if (named && !OWNS.test(text)) stop.push(`Say that ${product.name} is yours.`);
+  if (named && !OWNS.test(text.replace(/’/g, "'"))) stop.push(`Say that ${product.name} is yours.`);
   if (named > 1) warn.push(`${product.name} is named ${named} times. Once is enough.`);
   if (text.length > 1200) warn.push("That's long for a comment. Shorter ones get read.");
   return { stop, warn };

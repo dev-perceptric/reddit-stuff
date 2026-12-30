@@ -134,16 +134,24 @@ const Reply = z.object({
   body: z.string().describe("The comment, ready to post. Empty when skipping"),
 });
 
-export const writeReply = (input: { product: Product; thread: { subreddit: string; title: string; text: string; comments: string[] }; rules: string; ask: string; fix?: string[] }) =>
+export const writeReply = (input: { product: Product; thread: { subreddit: string; title: string; text: string; comments: string[] }; rules: string; voice: string[]; ask: string; fix?: string[] }) =>
   ask(
     Reply,
     `You draft a Reddit comment for the maker of a product. They'll edit it and post it from their own account, under their own name.
 
-Answer the question first, with something useful even to someone who never tries the product. Be specific to what the person wrote. Don't repeat what the other comments already say.
+What to say:
+Pick the one thing you'd most want to tell this person and say that. Have an opinion: name what you'd do, what you'd skip, and the catch. React to a detail they actually wrote. One sharp point beats covering every angle, and it should be useful even to someone who never tries the product. Don't repeat what other comments already say.
 
-Mention the product at most once, only where it honestly helps, and say in the same breath that it's theirs, using "relation". If it's only a partial fit, say so. A reply without the product is fine when that's the better answer.
+The product:
+Mention it at most once, only where it honestly helps, and say in the same breath that it's theirs, using "relation". Do it the offhand way a person would, like "i build X so grain of salt" or "X is mine, so i'm biased", in fresh words each time. Say plainly if it's only a partial fit. Leaving it out is fine when that's the better answer.
 
-Write like a person typing a comment: plain words, short paragraphs, usually 40 to 120 words. No links, no headings, no greeting, no sales talk, no made-up experiences, numbers or customers. Never pretend to be a neutral user. Follow "notes" and "ask" from the maker.
+How it sounds:
+Someone who knows this stuff, typing a quick reply between other things. If "voice" has comments the maker wrote, copy how they talk: their sentence length, capitals, punctuation, slang and bluntness. Take only the style from them, never facts or stories. Without "voice", match how people talk in this thread, a little on the casual side.
+Start in the middle, with the point itself. Use contractions. Let sentences be uneven, and fragments are fine. Most comments are 25 to 90 words in one to three short paragraphs. Go longer only if the question needs it.
+Leave out what makes a comment read like a brochure or an essay: restating or praising the question, "it depends", balanced pros and cons, neat groups of three, bullet lists, bold, dashes joining clauses, "not X but Y" lines, a tidy closing summary, an offer to help further, and words like streamline, robust, leverage, seamless, game changer, ultimately. No fake typos and no forced slang.
+
+Always:
+No links, headings, greeting or sales talk. Never make up experiences, numbers or customers, and never pretend to be a neutral user. Follow "notes" and "ask" from the maker; they win over the style advice above. If "fix" is there, the last draft had those problems, so avoid them.
 
 Choose skip when the community's rules ban this kind of reply, the question is already well answered, or there's nothing useful to add.`,
     input,

@@ -4,6 +4,7 @@ import type { Found } from "./dataforseo";
 import { all, one, run, tx } from "./db";
 import { cleanSub, commentOf, threadOf } from "./redditUrl";
 import { checkReply, pace, type Sent } from "./rules";
+import { getMeta } from "./settings";
 
 export type State = "suggested" | "approved" | "rejected";
 export type Sub = { name: string; state: State; source: string; reason: string; rules: string; members: number | null; missing: number; checked_at: number | null; fresh_at: number | null; seen: number };
@@ -146,6 +147,16 @@ export function blocked(t: Thread): string {
   return "";
 }
 
+/** Comments in the person's own words: ones they pasted in Setup, then drafts they changed before posting. Untouched drafts would only teach the AI its own style. */
+export function voice(): string[] {
+  const pasted = getMeta("voice").split(/\n\s*-{3,}\s*\n/).map((s) => s.trim()).filter(Boolean);
+  const squash = (s: string) => s.replace(/\s+/g, " ").trim();
+  const edited = all<{ body: string; draft: string }>(
+    "select r.body, (select d.body from drafts d where d.thread_id = r.thread_id and d.created_at <= r.posted_at order by d.id desc limit 1) draft from replies r where r.body <> '' and r.state = 'live' and draft is not null order by r.posted_at desc limit 30",
+  ).filter((r) => squash(r.body) !== squash(r.draft));
+  return [...pasted.slice(0, 8), ...edited.slice(0, 5).map((r) => r.body)].map((s) => s.slice(0, 1500));
+}
+
 export async function draft(id: string, ask = "") {
   const product = getProduct();
   const t = getThread(id);
@@ -155,7 +166,7 @@ export async function draft(id: string, ask = "") {
   if (no) throw new Oops(no);
   if (t.read_from === "google") throw new Oops("Open the thread with the extension first, so the draft can use all of it.");
   const rules = one<{ rules: string }>("select rules from subreddits where name = ?", t.sub)?.rules ?? "";
-  const input = { product, thread: { subreddit: t.sub, title: t.title, text: t.body, comments: JSON.parse(t.comments) as string[] }, rules, ask };
+  const input = { product, thread: { subreddit: t.sub, title: t.title, text: t.body, comments: JSON.parse(t.comments) as string[] }, rules, voice: voice(), ask };
   let r = await writeReply(input);
   // A draft that breaks our own rules goes back once with what was wrong
   const wrong = r.action === "reply" ? checkReply(r.body, product).stop : [];
