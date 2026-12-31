@@ -7,7 +7,7 @@ import { AiError, checkClaude, readProduct } from "@/lib/ai";
 import { COOKIE, DAYS, makeSession, tryPassword, validSession } from "@/lib/auth";
 import { balance, SearchError } from "@/lib/dataforseo";
 import { run } from "@/lib/db";
-import { startRun, tick } from "@/lib/jobs";
+import { lastRun, startRun, tick } from "@/lib/jobs";
 import { account, RedditError } from "@/lib/redditApi";
 import { safeGet } from "@/lib/safefetch";
 import { saveSettings, setMeta } from "@/lib/settings";
@@ -22,9 +22,11 @@ async function act(fn: () => Promise<string | void> | string | void): Promise<Do
     revalidatePath("/", "layout");
     return ok ? { ok } : null;
   } catch (e) {
-    if (e instanceof Oops || e instanceof AiError || e instanceof SearchError || e instanceof RedditError) return { error: e.message };
+    if (e instanceof AiError || e instanceof SearchError) return { error: e.message, ...(e.kind === "account" ? { fix: "settings" as const } : { retry: true }) };
+    if (e instanceof RedditError) return { error: e.message, retry: true };
+    if (e instanceof Oops) return { error: e.message };
     console.error("[action]", e);
-    return { error: "Something went wrong. The app's log says what." };
+    return { error: "Something went wrong. The app's log says what.", retry: true };
   }
 }
 
@@ -86,19 +88,24 @@ export async function suggestAction(): Promise<Done> {
   });
 }
 
-export const approveAllAction = async (): Promise<Done> => act(() => approveAll());
+export const approveAllAction = async (): Promise<Done> => act(() => {
+  approveAll();
+  return "Approved.";
+});
 export const setSubAction = async (_: Done, f: FormData): Promise<Done> => act(() => setSub(str(f, "name"), state(f)));
 export const setSearchAction = async (_: Done, f: FormData): Promise<Done> => act(() => setSearch(Number(str(f, "id")), state(f)));
 
 export async function addSubAction(_: Done, f: FormData): Promise<Done> {
   return act(() => {
     if (!addSub(str(f, "name"), "approved", "you")) throw new Oops("That's already here, or isn't a community name.");
+    return "Added.";
   });
 }
 
 export async function addSearchAction(_: Done, f: FormData): Promise<Done> {
   return act(() => {
     if (!addSearch(str(f, "query"), "approved")) throw new Oops("Type a search that isn't here yet.");
+    return "Added. It runs with the next search.";
   });
 }
 
@@ -106,6 +113,7 @@ export async function runNow(): Promise<Done> {
   return act(async () => {
     await startRun("manual");
     void tick();
+    return lastRun()?.state === "failed" ? undefined : "Searching Google. Results take a few minutes.";
   });
 }
 
@@ -124,6 +132,7 @@ export async function linkAction(_: Done, f: FormData): Promise<Done> {
   return act(() => {
     if (!str(f, "url")) throw new Oops("Paste the comment's link.");
     posted(str(f, "thread"), "", str(f, "url"));
+    return "Link saved.";
   });
 }
 

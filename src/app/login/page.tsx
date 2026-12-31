@@ -17,6 +17,7 @@ export default function Login() {
               <Field label="Password">
                 <input name="password" type="password" required autoFocus autoComplete="current-password" className={inputClass} />
               </Field>
+              <p className="text-[13px] text-muted">npm run setup printed it. It&apos;s also APP_PASSWORD in the .env.local file.</p>
             </ActionForm>
           ) : (
             <Note tone="amber">Run npm run setup first. It makes your password.</Note>

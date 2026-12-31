@@ -9,8 +9,9 @@ A personal helper for answering Reddit threads where your product honestly fits.
 | 1. Find places | Claude reads your product page and suggests communities and Google searches. You say yes or no. | `src/lib/ai.ts`, Setup |
 | 2. Search daily | Each approved search goes to Google through DataForSEO, once a day. Reddit threads in the results are saved. | `src/lib/dataforseo.ts`, `src/lib/jobs.ts` |
 | 3. Score | Claude scores each new thread from 0 to 100, first from Google's preview, then again from the whole page when you open it. | `score` in `src/lib/jobs.ts` |
+| Pick | Threads shows the best for today: as many as you have replies left, one per community, with posts over a year old last. | `picks` in `src/lib/store.ts` |
 | 4. Draft | Claude writes a reply from the whole thread, or says it's better not to reply. It copies how you talk from comments you paste in Setup and drafts you changed before posting. | `draft` in `src/lib/store.ts`, the extension |
-| 5. Post | The extension fills in the comment box. You press Comment. It notes the reply and its link. | `extension/reddit.js` |
+| 5. Post | The extension fills in the comment box. You press Comment. It notes the reply and its link, then offers the next thread. | `extension/panel.js`, `extension/reddit.js` |
 | 6. Follow up | Replies, removals and the signups you type in. | Replies |
 
 ## What approving does
@@ -62,11 +63,25 @@ Reddit's API needs Reddit's approval first, and commercial use needs written per
 - A product page that needs a browser to show text: you're asked to describe the product.
 - A product link to a private address: refused.
 
+**In the panel**
+- A thread turns out to be a poor fit once it's read: it stops there, and "Draft anyway" is up to you.
+- You switch tabs while a draft is being written: it carries on, lands on its own thread and is never paid for twice.
+- You close the panel with edits in it: they're kept until Chrome closes. A rewrite can be taken back.
+- The app is off: the panel says so and carries on when it's back.
+- Something fails: the message has a button that fixes it, either Try again, Open Settings or Reload the page.
+- The tab was open before the extension was added or updated: the panel adds its script to the page by itself.
+- The extension is older than the app: Threads, Settings and the panel say so.
+
+**In the app**
+- The app stops while a page is open: the page says so, keeps what you typed, and says when it's back.
+- You're signed out: the next button press leads to the sign-in page.
+- You skip a thread by mistake: Undo.
+
 **On Reddit**
 - Locked, archived or removed threads close, and open again if that changes.
 - Something is already in the comment box: it's left alone.
 - Reddit changes its page: the panel says so and offers Copy. Every selector is in `extension/reddit.js`.
-- You move to another thread while something loads: the old answer is dropped.
+- You move to another thread and the last one is still on the page: it waits for the right post.
 - You edit the reply before posting: the posted words are what's saved.
 - The app is off when you post: the extension keeps the note and sends it later, so the limit stays right.
 - The posted comment isn't noticed: press "I posted it", then add the link on Replies.

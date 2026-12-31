@@ -1,6 +1,7 @@
-import { Nav } from "@/components/client";
+import { Alive, Nav } from "@/components/client";
 import { Mark } from "@/components/ui";
 import { signOut } from "../actions";
+import { lastRun } from "@/lib/jobs";
 import { getProduct } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </form>
         </div>
       </aside>
+      <Alive working={lastRun()?.state === "working"} />
       <main className="min-h-0 min-w-0 flex-1">{children}</main>
     </div>
   );

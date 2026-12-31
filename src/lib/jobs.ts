@@ -146,7 +146,7 @@ async function reddit() {
       for (const p of await newPosts(due.name)) {
         if (p.locked || p.archived || p.stickied || p.over_18 || p.removed_by_category || p.created_utc * 1000 < now - 48 * HOUR) continue;
         if (!worthReading(`${p.title}\n${p.selftext}`, words)) continue;
-        run("insert into threads (id, sub, url, title, body, read_from, source, first_seen, last_seen) values (?, ?, ?, ?, ?, 'reddit', 'reddit', ?, ?) on conflict (id) do nothing", p.id, p.subreddit, `https://www.reddit.com/r/${p.subreddit}/comments/${p.id}/`, p.title, p.selftext, p.created_utc * 1000, now);
+        run("insert into threads (id, sub, url, title, body, read_from, source, made_at, first_seen, last_seen) values (?, ?, ?, ?, ?, 'reddit', 'reddit', ?, ?, ?) on conflict (id) do nothing", p.id, p.subreddit, `https://www.reddit.com/r/${p.subreddit}/comments/${p.id}/`, p.title, p.selftext, p.created_utc * 1000, now, now);
       }
       run("update subreddits set fresh_at = ? where name = ?", now, due.name);
     }

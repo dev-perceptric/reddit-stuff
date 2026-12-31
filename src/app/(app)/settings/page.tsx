@@ -1,15 +1,19 @@
+import { join } from "node:path";
 import { ActionButton, ActionForm, CopyButton } from "@/components/client";
 import { ago, Badge, Card, Field, inputClass, Note, Page } from "@/components/ui";
 import { settingsAction, testAction } from "../../actions";
 import { all } from "@/lib/db";
 import { env } from "@/lib/env";
 import type { Run } from "@/lib/jobs";
+import { EXTENSION } from "@/lib/rules";
 import { getMeta, settings, spent } from "@/lib/settings";
 
 const load = () => ({ s: settings(), month: Date.now() - 30 * 86_400_000, runs: all<Run>("select * from runs order by id desc limit 10") });
 
 export default function Settings() {
   const { s, month, runs } = load();
+  const seen = getMeta("ext:seen");
+  const version = getMeta("ext:version");
   const redditError = getMeta("reddit:error");
   const links = [
     { id: "claude", name: "Claude", on: env.claude(), what: "Suggests places, scores threads, writes drafts", keys: "ANTHROPIC_API_KEY", site: "https://platform.claude.com/settings/keys" },
@@ -31,25 +35,36 @@ export default function Settings() {
                 {l.on ? <ActionButton action={testAction} values={{ what: l.id }}>Test</ActionButton> : null}
               </li>
             ))}
-            <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
-              <div className="min-w-[14rem] flex-1">
-                <span className="font-medium">Chrome extension</span>
-                <p className="mt-0.5 text-[13px] text-muted">In chrome://extensions, turn on Developer mode, choose Load unpacked and pick the extension folder. Then paste this token in it.</p>
-              </div>
-              {env.extensionToken() ? <CopyButton text={env.extensionToken()} /> : <Badge>run npm run setup</Badge>}
-            </li>
           </ul>
         </Card>
+        <div id="extension" className="scroll-mt-6">
+          <Card title="Chrome extension" actions={<Badge tone={!seen ? "gray" : version === EXTENSION ? "green" : "amber"}>{!seen ? "not connected" : version === EXTENSION ? `connected, used ${ago(Number(seen))}` : "out of date"}</Badge>}>
+            {seen && version !== EXTENSION ? <div className="p-4 pb-0"><Note tone="amber">Open chrome://extensions and press the reload arrow on reddit-stuff.</Note></div> : null}
+            <ol className="divide-y divide-line">
+              {[
+                { text: "Open this page in Chrome and turn on Developer mode, top right.", copy: "chrome://extensions", label: "Copy address" },
+                { text: "Press Load unpacked. In the file window, press Cmd+Shift+G and paste this folder.", copy: join(process.cwd(), "extension"), label: "Copy folder" },
+                { text: "Pin reddit-stuff from the puzzle piece menu, click its icon, and paste this token.", copy: env.extensionToken(), label: "Copy token" },
+              ].map((s, i) => (
+                <li key={s.label} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+                  <span className="w-5 shrink-0 font-serif text-[21px] leading-none font-light text-muted">{i + 1}</span>
+                  <p className="min-w-[14rem] flex-1 text-[14px] text-body">{s.text}</p>
+                  {s.copy ? <CopyButton text={s.copy}>{s.label}</CopyButton> : <Badge>run npm run setup</Badge>}
+                </li>
+              ))}
+            </ol>
+          </Card>
+        </div>
         {env.reddit() && redditError ? <Note tone="amber">Reddit API: {redditError}</Note> : null}
         <Card title="Daily search">
           <div className="p-4">
-            <ActionForm key={JSON.stringify(s)} action={settingsAction} button="Save">
+            <ActionForm key={JSON.stringify(s)} action={settingsAction} button="Save" guard>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Field label="Starts at (hour, 0 to 23)"><input name="hour" type="number" min={0} max={23} defaultValue={s.hour} className={inputClass} /></Field>
-                <Field label="Show threads from this score"><input name="minScore" type="number" min={0} max={100} defaultValue={s.minScore} className={inputClass} /></Field>
-                <Field label="Google country (2840 is the US)"><input name="location" type="number" defaultValue={s.location} className={inputClass} /></Field>
-                <Field label="Google language"><input name="language" defaultValue={s.language} className={inputClass} /></Field>
-                <Field label="Most to spend on AI in 24 hours, in dollars"><input name="aiCap" type="number" step="0.1" min={0.1} defaultValue={s.aiCap} className={inputClass} /></Field>
+                <Field label="Runs every day at" hint="An hour from 0 to 23, on this computer's clock"><input name="hour" type="number" min={0} max={23} defaultValue={s.hour} className={inputClass} /></Field>
+                <Field label="Show threads from this score" hint="Lower ones go under Low score"><input name="minScore" type="number" min={0} max={100} defaultValue={s.minScore} className={inputClass} /></Field>
+                <Field label="Google country code" hint="US 2840, UK 2826, Canada 2124, Australia 2036, India 2356"><input name="location" type="number" defaultValue={s.location} className={inputClass} /></Field>
+                <Field label="Google language" hint="A two-letter code"><input name="language" defaultValue={s.language} className={inputClass} /></Field>
+                <Field label="Most to spend on AI in 24 hours, in dollars" hint="Scoring and drafting pause when it's reached"><input name="aiCap" type="number" step="0.1" min={0.1} defaultValue={s.aiCap} className={inputClass} /></Field>
               </div>
             </ActionForm>
           </div>

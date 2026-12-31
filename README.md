@@ -25,6 +25,14 @@ Open http://127.0.0.1:3000 and sign in. In **Setup**, add your product, press **
 2. Choose **Load unpacked** and pick the `extension` folder.
 3. Press its icon on a Reddit page and paste the token from the app's Settings.
 
+## Update
+
+```bash
+git pull && npm install && npm run build && npm start
+```
+
+Then press the reload arrow on reddit-stuff in `chrome://extensions`.
+
 ## Cost
 
 A Google search is about $0.0006, so 50 a day is about $0.90 a month. AI spend is shown in Settings and has a daily limit, $3 to start. `AI_MODEL` in `.env.local` picks a cheaper model.

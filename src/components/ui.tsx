@@ -61,7 +61,7 @@ type Size = "sm" | "md";
 export function buttonLook(variant: Variant = "primary", size: Size = "md") {
   const look = { primary: "bg-brand text-white hover:bg-brand-hover", ghost: "bg-panel text-ink shadow-outline hover:shadow-pill", plain: "text-body hover:bg-hover hover:text-ink" }[variant];
   const box = { sm: "h-[30px] px-3.5 text-[13px] [&_svg]:size-3.5", md: "h-9 px-[18px] text-[14px] [&_svg]:size-4" }[size];
-  return `relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full leading-none whitespace-nowrap transition-[background-color,box-shadow,color,opacity,scale] duration-[var(--duration-fast)] active:scale-[0.97] disabled:pointer-events-none disabled:opacity-45 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 pointer-coarse:after:content-[''] ${box} ${look}`;
+  return `relative inline-flex shrink-0 items-center justify-center gap-2 rounded-full leading-none whitespace-nowrap transition-[background-color,box-shadow,color,opacity,scale] duration-[var(--duration-fast)] active:scale-[0.97] aria-disabled:active:scale-100 disabled:pointer-events-none disabled:opacity-45 pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 pointer-coarse:after:content-[''] ${box} ${look}`;
 }
 
 export type Tone = "gray" | "blue" | "green" | "amber" | "red";
@@ -79,12 +79,13 @@ export function Meter({ value, label, className = "" }: { value: number; label: 
   return <span role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value * 100)} className={`blocks ${className}`} style={{ "--on": value } as React.CSSProperties} />;
 }
 
-export function Note({ tone = "red", children }: { tone?: "red" | "green" | "amber"; children: React.ReactNode }) {
+export function Note({ tone = "red", children, action }: { tone?: "red" | "green" | "amber"; children: React.ReactNode; action?: React.ReactNode }) {
   const look = { red: "bg-danger-soft text-danger shadow-[inset_3px_0_0_var(--red-9)]", green: "bg-success-soft text-success shadow-[inset_3px_0_0_var(--green-9)]", amber: "bg-warning-soft text-warning shadow-[inset_3px_0_0_var(--orange-9)]" }[tone];
   return (
-    <p role={tone === "red" ? "alert" : "status"} className={`rounded-md px-3.5 py-2.5 text-[14px] ${look}`}>
-      {children}
-    </p>
+    <div role={tone === "red" ? "alert" : "status"} className={`flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md px-3.5 py-2.5 text-[14px] ${look}`}>
+      <p className="min-w-[12rem] flex-1 [overflow-wrap:anywhere]">{children}</p>
+      {action}
+    </div>
   );
 }
 
@@ -100,18 +101,21 @@ export function Empty({ title, children, action }: { title: string; children?: R
 }
 
 export const inputClass = "h-9 w-full rounded-md bg-panel px-3 text-[14px] text-ink shadow-input outline-none transition-shadow placeholder:text-faint hover:shadow-input-hover focus:shadow-focus";
-export const areaClass = "w-full rounded-md bg-panel px-3 py-2 text-[14px] text-ink shadow-input outline-none transition-shadow placeholder:text-faint hover:shadow-input-hover focus:shadow-focus";
+export const areaClass = "field-sizing-content max-h-[50vh] w-full rounded-md bg-panel px-3 py-2 text-[14px] text-ink shadow-input outline-none transition-shadow placeholder:text-faint hover:shadow-input-hover focus:shadow-focus";
 
-export function Field({ label, children }: { label: string; children: React.ReactNode }) {
+export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="flex flex-col gap-1.5">
       <span className="text-[13px] text-muted">{label}</span>
       {children}
+      {hint ? <span className="text-[12px] text-faint">{hint}</span> : null}
     </label>
   );
 }
 
 export function ago(at: number, now = Date.now()) {
   const m = Math.max(0, Math.round((now - at) / 60_000));
+  // After a week, a date says more than "340d ago"
+  if (m >= 7 * 1440) return new Date(at).toLocaleDateString("en", { day: "numeric", month: "short", ...(new Date(at).getFullYear() === new Date(now).getFullYear() ? {} : { year: "numeric" }) });
   return m < 1 ? "just now" : m < 60 ? `${m}m ago` : m < 1440 ? `${Math.round(m / 60)}h ago` : `${Math.round(m / 1440)}d ago`;
 }

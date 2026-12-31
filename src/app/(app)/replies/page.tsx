@@ -2,18 +2,19 @@ import { ArrowUpRight } from "lucide-react";
 import { ActionButton, ActionForm } from "@/components/client";
 import { ago, Badge, buttonLook, Card, Empty, inputClass, Page } from "@/components/ui";
 import { linkAction, signupsAction, unpostAction } from "../../actions";
+import { env } from "@/lib/env";
 import { DAILY_LIMIT, DAY } from "@/lib/rules";
 import { replies } from "@/lib/store";
 
 /** A request-time read, kept out of the component so rendering stays pure. */
-const load = () => ({ list: replies(), now: Date.now() });
+const load = () => ({ list: replies(), now: Date.now(), checks: !!env.reddit() });
 
 export default function Replies() {
-  const { list, now } = load();
+  const { list, now, checks } = load();
   const stats = [
     { label: "In the last 24 hours", value: `${list.filter((r) => r.posted_at > now - DAY).length} of ${DAILY_LIMIT}` },
     { label: "Posted", value: list.length },
-    { label: "Removed", value: list.filter((r) => r.state === "removed").length },
+    { label: "Taken down", value: list.filter((r) => r.state === "removed").length },
     { label: "Signups", value: list.reduce((a, r) => a + r.signups, 0) },
   ];
   return (
@@ -35,12 +36,13 @@ export default function Replies() {
                   <div className="flex flex-wrap items-start gap-3">
                     <div className="min-w-[14rem] flex-1">
                       <h2 className="font-sans text-[15px] leading-snug font-medium tracking-normal">{r.title}</h2>
-                      <p className="mt-1 text-[14px] whitespace-pre-wrap text-body">{r.body}</p>
+                      <p className="mt-1.5 max-w-[65ch] text-[14px] whitespace-pre-wrap text-body [overflow-wrap:anywhere]">{r.body}</p>
                     </div>
                     <a href={r.url || r.thread_url} target="_blank" rel="noreferrer" className={buttonLook("ghost", "sm")}>Open<ArrowUpRight /></a>
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                    <Badge tone={r.state === "removed" ? "red" : r.checked_at ? "green" : "gray"}>{r.state === "removed" ? "removed" : r.checked_at ? "live" : "not checked"}</Badge>
+                    {/* Only Reddit's API can tell whether a reply is still up */}
+                    {checks || r.state === "removed" ? <Badge tone={r.state === "removed" ? "red" : r.checked_at ? "green" : "gray"}>{r.state === "removed" ? "removed" : r.checked_at ? "live" : "not checked yet"}</Badge> : null}
                     <span className="font-mono text-[12px] text-muted">r/{r.sub}</span>
                     <span className="font-mono text-[12px] text-faint">{ago(r.posted_at, now)}</span>
                     <div className="ml-auto flex flex-wrap items-center gap-3">
@@ -50,11 +52,12 @@ export default function Replies() {
                           <input name="url" aria-label="Link to your comment" placeholder="Link to your comment" className={`${inputClass} w-56!`} />
                         </ActionForm>
                       )}
-                      <ActionForm action={signupsAction} button="Save signups" variant="ghost" size="sm" className="flex flex-wrap items-center gap-2">
+                      <ActionForm action={signupsAction} button="Save" variant="ghost" size="sm" className="flex flex-wrap items-center gap-2">
                         <input type="hidden" name="id" value={r.id} />
-                        <input name="signups" type="number" min={0} defaultValue={r.signups} aria-label="Signups" className={`${inputClass} w-20!`} />
+                        <label htmlFor={`s${r.id}`} className="text-[13px] text-muted">Signups</label>
+                        <input id={`s${r.id}`} name="signups" type="number" min={0} defaultValue={r.signups} className={`${inputClass} w-20!`} />
                       </ActionForm>
-                      <ActionButton action={unpostAction} variant="plain" values={{ id: String(r.id) }}>Not posted</ActionButton>
+                      <ActionButton action={unpostAction} variant="plain" values={{ id: String(r.id) }} sure="Remove it?" said="Removed. The thread is back in Threads.">Not posted</ActionButton>
                     </div>
                   </div>
                 </li>

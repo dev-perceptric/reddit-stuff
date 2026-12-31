@@ -14,7 +14,7 @@ export class SearchError extends Error {
 }
 
 type Task = { id?: string; status_code: number; status_message: string; cost?: number; data?: { tag?: string }; result?: { items?: Item[] | null }[] | null };
-type Item = { type: string; rank_absolute?: number; url?: string | null; title?: string | null; description?: string | null; items?: Item[] | null };
+type Item = { type: string; rank_absolute?: number; url?: string | null; title?: string | null; description?: string | null; timestamp?: string | null; items?: Item[] | null };
 
 const ACCOUNT = new Set([40100, 40104, 40200, 40201, 40203, 40204, 40210]);
 const WAITING = new Set([40601, 40602]);
@@ -70,7 +70,7 @@ export async function postSearches(list: { tag: string; query: string }[], where
   });
 }
 
-export type Found = { ref: ThreadRef; title: string; snippet: string; rank: number };
+export type Found = { ref: ThreadRef; title: string; snippet: string; rank: number; made: number | null };
 export type Result = { state: "waiting" } | { state: "failed"; error: string } | { state: "done"; threads: Found[]; subs: string[] };
 
 export async function getSearch(remoteId: string): Promise<Result> {
@@ -81,6 +81,12 @@ export async function getSearch(remoteId: string): Promise<Result> {
   if (t.status_code !== 20000) return { state: "failed", error: plain(t.status_code, t.status_message) };
   return { state: "done", ...readItems(t.result?.[0]?.items ?? []) };
 }
+
+/** Google doesn't always know a date, and one in the future is wrong. */
+const when = (raw?: string | null) => {
+  const at = raw ? Date.parse(raw) : NaN;
+  return at > 0 && at <= Date.now() ? at : null;
+};
 
 /** Reddit threads among Google's results: the plain ones, and those inside "Discussions and forums". The best rank wins. */
 export function readItems(items: Item[]): { threads: Found[]; subs: string[] } {
@@ -94,7 +100,7 @@ export function readItems(items: Item[]): { threads: Found[]; subs: string[] } {
     if (!ref) return;
     const before = threads.get(ref.id);
     if (before && before.rank <= rank) return;
-    threads.set(ref.id, { ref, title: cleanTitle(i.title ?? "") || before?.title || "Untitled", snippet: i.description ?? before?.snippet ?? "", rank });
+    threads.set(ref.id, { ref, title: cleanTitle(i.title ?? "") || before?.title || "Untitled", snippet: i.description ?? before?.snippet ?? "", rank, made: when(i.timestamp) ?? before?.made ?? null });
   };
   for (const i of items) {
     if (/^(paid|shopping|popular_products)/.test(i.type)) continue;

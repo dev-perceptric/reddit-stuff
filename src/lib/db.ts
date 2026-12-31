@@ -50,6 +50,8 @@ const STEPS = [
   create table spend (id integer primary key, at integer not null, kind text not null, usd real not null) strict;
   create index spend_at on spend (at);
   `,
+  // When the post was written, if Google or Reddit said
+  `alter table threads add column made_at integer;`,
 ];
 
 type Kept = { db?: DatabaseSync; at?: string };

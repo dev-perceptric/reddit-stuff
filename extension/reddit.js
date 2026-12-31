@@ -1,6 +1,10 @@
 // Runs on Reddit pages. It reads the thread that's open when the panel asks, and puts a reply in the comment box.
 // It never presses Reddit's Comment button. Every selector for Reddit's pages is in this file.
 (() => {
+  // The panel adds this script to tabs that were open before the extension. Once is enough, unless the extension was reloaded.
+  if (globalThis.redditStuffAlive?.()) return;
+  globalThis.redditStuffAlive = () => !!chrome.runtime?.id;
+
   const old = location.hostname === "old.reddit.com";
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const text = (el) => (el?.innerText ?? "").replace(/\u00a0/g, " ").replace(/\n{3,}/g, "\n\n").trim();
@@ -39,15 +43,27 @@
     return at < 0 ? "" : cut(t.slice(at), 6000);
   }
 
-  function read() {
+  /** This thread's own post. Moving between threads can leave the last one on the page for a moment. */
+  function findPost(id) {
+    if (old) return document.querySelector(`.thing.link[data-fullname="t3_${id}"]`);
+    return [...document.querySelectorAll("shreddit-post")].find((p) => p.id === `t3_${id}` || p.getAttribute("permalink")?.toLowerCase().includes(`/comments/${id}/`));
+  }
+
+  function madeAt(post) {
+    const at = Date.parse(old ? post.querySelector("time")?.dateTime : post.getAttribute("created-timestamp"));
+    return at > 0 && at <= Date.now() ? at : null;
+  }
+
+  async function read() {
     const id = threadId();
     if (!id) return { error: "Open a Reddit thread first." };
-    const post = old ? document.querySelector(`.thing.link[data-fullname="t3_${id}"]`) : document.querySelector(`shreddit-post[id="t3_${id}"]`) ?? document.querySelector("shreddit-post");
+    for (let i = 0; i < 50 && !findPost(id) && threadId() === id; i++) await wait(100);
+    const post = findPost(id);
     const title = old ? text(post?.querySelector("a.title")) : (post?.getAttribute("post-title") ?? text(post?.querySelector('[slot="title"]')));
-    if (!post || !title) return { error: "This page isn't fully loaded, or Reddit changed its layout. Reload it and try again." };
+    if (!post || !title) return { error: "Couldn't read this page. Reload it and try again.", reload: true };
     const body = old ? text(post.querySelector(".usertext-body")) : text(post.querySelector('[slot="text-body"]'));
     if (/^\[(removed|deleted)\]$/i.test(body)) return { page: { url: location.href, title: cut(title, 380), body: "", comments: [], closed: "The post was removed.", rules: "" } };
-    return { page: { url: location.href, title: cut(title, 380), body: cut(body, 44_000), comments: comments().filter((c) => c.top && c.text && c.author !== "AutoModerator").slice(0, 12).map((c) => cut(c.text, 2000)), closed: closed(post), rules: rules() } };
+    return { page: { url: location.href, title: cut(title, 380), body: cut(body, 44_000), comments: comments().filter((c) => c.top && c.text && c.author !== "AutoModerator").slice(0, 12).map((c) => cut(c.text, 2000)), closed: closed(post), rules: rules(), made: madeAt(post) } };
   }
 
   // --- The comment box
@@ -64,6 +80,7 @@
   }
   const value = (el) => ("value" in el ? el.value : text(el));
   const squash = (s) => s.replace(/\s+/g, " ").trim();
+  const bare = (s) => s.replace(/[^\p{L}\p{N}]+/gu, ""); // Reddit turns "- a" into a list and "*a*" into italics
 
   async function openEditor() {
     if (editor()) return editor();
@@ -79,7 +96,7 @@
   async function fill(id, body) {
     if (threadId() !== id) return { error: "You moved to another page. Go back to the thread and try again." };
     const el = await openEditor();
-    if (!el) return { error: "Couldn't find the comment box. Copy the reply and paste it yourself.", copy: true };
+    if (!el) return { error: "Couldn't find the comment box. Check that you're logged in to Reddit, or copy the reply and paste it yourself.", copy: true };
     const has = squash(value(el));
     if (has === squash(body)) return follow(id, el);
     if (has) return { error: "There's already something in the comment box. Clear it first.", copy: true };
@@ -112,7 +129,7 @@
       const now = editor();
       const typed = now ? squash(value(now)) : "";
       if (typed.length > 0) last = typed;
-      const mine = comments().find((c) => c.id && !before.has(c.id) && squash(c.text) === last);
+      const mine = comments().find((c) => c.id && !before.has(c.id) && last && bare(c.text) === bare(last));
       if (!mine) return;
       stop();
       const sub = location.pathname.split("/")[2];
@@ -129,7 +146,10 @@
 
   chrome.runtime.onMessage.addListener((m, from, reply) => {
     if (from.id !== chrome.runtime.id) return;
-    if (m.to === "page" && m.what === "read") reply(read());
+    if (m.to === "page" && m.what === "read") {
+      read().then(reply, () => reply({ error: "Couldn't read this page. Reload it and try again.", reload: true }));
+      return true;
+    }
     if (m.to === "page" && m.what === "fill") {
       fill(m.id, m.body).then(reply, () => reply({ error: "Couldn't fill in the comment box. Copy the reply and paste it yourself.", copy: true }));
       return true;

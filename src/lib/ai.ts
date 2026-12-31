@@ -134,7 +134,7 @@ const Reply = z.object({
   body: z.string().describe("The comment, ready to post. Empty when skipping"),
 });
 
-export const writeReply = (input: { product: Product; thread: { subreddit: string; title: string; text: string; comments: string[] }; rules: string; voice: string[]; ask: string; fix?: string[] }) =>
+export const writeReply = (input: { product: Product; thread: { subreddit: string; title: string; text: string; comments: string[] }; rules: string; voice: string[]; ask: string; current: string; fix?: string[] }) =>
   ask(
     Reply,
     `You draft a Reddit comment for the maker of a product. They'll edit it and post it from their own account, under their own name.
@@ -151,7 +151,7 @@ Start in the middle, with the point itself. Use contractions. Let sentences be u
 Leave out what makes a comment read like a brochure or an essay: restating or praising the question, "it depends", balanced pros and cons, neat groups of three, bullet lists, bold, dashes joining clauses, "not X but Y" lines, a tidy closing summary, an offer to help further, and words like streamline, robust, leverage, seamless, game changer, ultimately. No fake typos and no forced slang.
 
 Always:
-No links, headings, greeting or sales talk. Never make up experiences, numbers or customers, and never pretend to be a neutral user. Follow "notes" and "ask" from the maker; they win over the style advice above. If "fix" is there, the last draft had those problems, so avoid them.
+No links, headings, greeting or sales talk. Never make up experiences, numbers or customers, and never pretend to be a neutral user. Follow "notes" and "ask" from the maker; they win over the style advice above. If "current" is there, it's the draft on their screen, maybe with their own edits. With "ask", change it as asked and keep the rest of their words. Without "ask", write a clearly different one. If "fix" is there, the last draft had those problems, so avoid them.
 
 Choose skip when the community's rules ban this kind of reply, the question is already well answered, or there's nothing useful to add.`,
     input,

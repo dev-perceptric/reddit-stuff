@@ -209,3 +209,31 @@ test("search operators are refused, and 50 is the most", () => {
   for (let i = 0; i < 49; i++) m.store.addSearch(`q${i} reddit`, "approved");
   assert.throws(() => m.store.addSearch("one more reddit", "approved"), /Up to 50/);
 });
+
+test("today's picks: one per community, only free ones, old threads last", () => {
+  const add = (id: string, sub: string, score: number, years = 0) => {
+    m.store.savePage({ ...page, url: T(id, sub), made: Date.now() - years * 366 * 86_400_000 - 1000 });
+    m.db.run("update threads set score = ? where id = ?", score, id);
+  };
+  add("aaaaa1", "one", 95);
+  add("aaaaa2", "one", 94);
+  add("bbbbb1", "two", 99, 2);
+  add("ccccc1", "three", 80);
+  add("ddddd1", "four", 75);
+  add("eeeee1", "five", 40);
+  const ids = () => m.store.picks().map((t) => t.id);
+  assert.deepEqual(ids(), ["aaaaa1", "ccccc1", "ddddd1"]);
+  m.store.posted("aaaaa1", "x", "");
+  assert.deepEqual(ids(), ["ccccc1", "ddddd1"], "two left, and none in the community just answered");
+  m.store.posted("ddddd1", "x", "");
+  m.store.posted("ccccc1", "x", "");
+  assert.deepEqual(ids(), []);
+});
+
+test("writing it again sends the draft on screen, with its edits", async () => {
+  m.store.savePage(page);
+  claude = () => ({ text: JSON.stringify({ action: "reply", reason: "", body: "Shorter." }) });
+  await m.store.draft("aaaaa1", "shorter", "my edited words");
+  const sentTo = JSON.parse(((asked.at(-1)!.messages as Json[])[0] as { content: string }).content);
+  assert.deepEqual([sentTo.ask, sentTo.current], ["shorter", "my edited words"]);
+});

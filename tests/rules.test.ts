@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cleanSub, cleanTitle, commentOf, threadOf } from "../src/lib/redditUrl";
-import { checkReply, DAY, pace, worthReading } from "../src/lib/rules";
+import { readFileSync } from "node:fs";
+import { checkReply, DAY, EXTENSION, pace, worthReading } from "../src/lib/rules";
 import { readItems } from "../src/lib/dataforseo";
 
 test("every address of a thread is the same thread", () => {
@@ -71,4 +72,14 @@ test("Google results: forum blocks count, ads don't, duplicates keep the best ra
   assert.equal(threads[0].rank, 2);
   assert.equal(threads[0].snippet, "text");
   assert.deepEqual(subs, ["SaaS", "freelance"]);
+});
+
+test("Google's dates are used when they make sense", () => {
+  const at = (timestamp: string | null) => readItems([{ type: "organic", rank_absolute: 1, url: "https://www.reddit.com/r/SaaS/comments/1abc2d/x/", title: "x", timestamp }]).threads[0].made;
+  assert.equal(at("2024-06-12 17:05:00 +00:00"), Date.UTC(2024, 5, 12, 17, 5));
+  for (const bad of [null, "", "soon", "2999-01-01 00:00:00 +00:00"]) assert.equal(at(bad), null, String(bad));
+});
+
+test("the app knows its extension's version", () => {
+  assert.equal(JSON.parse(readFileSync("extension/manifest.json", "utf8")).version, EXTENSION);
 });

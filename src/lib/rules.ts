@@ -48,3 +48,6 @@ const ASKS = /\?|\blooking for\b|\brecommend|\balternatives? to\b|\bany(?:one| t
 export function worthReading(text: string, words: string[]): boolean {
   return ASKS.test(text) && words.some((w) => mentions(text, w) > 0);
 }
+
+/** The extension's version this app was made with. The extension reports its own, so an old one can be pointed out. */
+export const EXTENSION = "0.2.0";
